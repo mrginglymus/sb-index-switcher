@@ -1,10 +1,16 @@
 import React from "react";
-import { addons, types, type API } from "storybook/manager-api";
+import {
+  addons,
+  type API,
+  types,
+  useStorybookState,
+} from "storybook/manager-api";
 import {
   IconButton,
   TooltipLinkList,
   WithTooltip,
 } from "storybook/internal/components";
+
 const ADDON_ID = "index-switcheroo";
 const TOOL_ID = `${ADDON_ID}/switcher`;
 
@@ -12,10 +18,25 @@ const IndexSwitcher = ({ api }: { api: API }) => {
   const [activeIndex, setActiveIndex] = React.useState<"default" | "alt">(
     "default",
   );
+  const { internal_index: index } = useStorybookState();
+
+  React.useEffect(() => {
+    if (index) {
+      api.setIndex({
+        ...index,
+        entries: Object.fromEntries(
+          Object.entries(index.entries).map(([k, v]) => [
+            k,
+            { ...v, id: v.id.endsWith(":alt") ? v.id.slice(0, -4) : v.id },
+          ]),
+        ),
+      });
+    }
+  }, [index]);
 
   React.useEffect(() => {
     api.experimental_setFilter(ADDON_ID, (idx) => {
-      const isAlt = idx.id.endsWith(":alt");
+      const isAlt = idx.title.startsWith("Alt/");
       return activeIndex === "alt" ? isAlt : !isAlt;
     });
   }, [activeIndex]);
